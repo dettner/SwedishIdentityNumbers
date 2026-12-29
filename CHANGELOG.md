@@ -4,7 +4,7 @@ All notable changes to this project are described in this file. The format follo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-30
 
 Version 2 is a new library with the same purpose as version 1. The API has been redesigned, the rules have been
 checked against the law and against Skatteverket's own test numbers, and much that version 1 let through is now
