@@ -1,57 +1,69 @@
-﻿//  -----------------------------------------------------------------------
-//  <copyright file="Samordningsnummer.cs" company="Dettner Engineering AB">
-//      Copyright (c) 2023 Dettner Engineering AB. All rights reserved.
-// 
-//      This file is part of SwedishIdentityNumbers project.
-//      Licensed under the MIT License. See LICENSE.txt in the project root for license information.
-//  </copyright>
-// -----------------------------------------------------------------------
+using System.ComponentModel;
+using System.Text.Json.Serialization;
+using SwedishIdentityNumbers.Serialization;
 
 namespace SwedishIdentityNumbers;
 
 /// <summary>
-///     Represents a Swedish coordination number (Samordningsnummer), which is used for individuals who are registered in
-///     Sweden but do not have a personal identity number (Personnummer).
+/// A Swedish coordination number (samordningsnummer), which Skatteverket assigns to persons who need an identity
+/// number in Sweden but are not, and have not been, registered in the Swedish population register.
 /// </summary>
-public sealed class Samordningsnummer : Personnummer
+/// <remarks>
+/// <para>
+/// A samordningsnummer is built like a <see cref="Personnummer"/>, except that 60 is added to the day of birth:
+/// someone born on the 3rd has the day 63. After the date come an individual number (individnummer) of three digits that
+/// is odd for men and even for women, and a check digit (kontrollsiffra), as laid down in the Coordination Numbers Act
+/// (lagen 2022:1697 om samordningsnummer).
+/// </para>
+/// <para>
+/// When the date of birth of the person is not fully known, the unknown month or day is written as zeros. Such a
+/// number is valid, and its <see cref="IndividualIdentityNumber.DateOfBirth"/> is <see langword="null"/>.
+/// </para>
+/// <para>
+/// See <see cref="SwedishIdentityNumber"/> for the accepted formats and for how the century of a ten-digit number is
+/// worked out.
+/// </para>
+/// </remarks>
+[JsonConverter(typeof(SwedishIdentityNumberJsonConverter<Samordningsnummer>))]
+[TypeConverter(typeof(SwedishIdentityNumberTypeConverter<Samordningsnummer>))]
+public sealed partial class Samordningsnummer : IndividualIdentityNumber
 {
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="Samordningsnummer" /> class.
-    /// </summary>
-    /// <param name="number">The string representation of the Samordningsnummer.</param>
-    /// <exception cref="FormatException">Thrown if the number format is invalid.</exception>
-    public Samordningsnummer(string number) : base(number)
+    /// <summary>What is added to the day of birth, which sets a samordningsnummer apart from a personnummer.</summary>
+    internal const int DayOffset = 60;
+
+    internal Samordningsnummer(long twelveDigits)
+        : base(twelveDigits)
     {
     }
 
     /// <summary>
-    ///     Attempts to create a new instance of the <see cref="Samordningsnummer" /> class.
+    /// Gets the individual number (individnummer): the three digits before the check digit, from 1 to 999. It is odd for
+    /// men and even for women.
     /// </summary>
-    /// <param name="number">The string representation of the Samordningsnummer.</param>
-    /// <param name="result">The resulting <see cref="Samordningsnummer" /> instance, if the creation succeeds.</param>
-    /// <returns><c>true</c> if the creation succeeds; otherwise, <c>false</c>.</returns>
-    public static bool TryCreate(string number, out Samordningsnummer? result)
-    {
-        try
-        {
-            result = new Samordningsnummer(number);
-            return true;
-        }
-        catch
-        {
-            result = null;
-            return false;
-        }
-    }
+    public int IndividualNumber => SerialNumber;
 
     /// <summary>
-    ///     Adjusts the day component of the date in the Samordningsnummer by subtracting 60, as per the rules for
-    ///     Samordningsnummer.
+    /// Creates the samordningsnummer that consists of the given date of birth and individual number, by adding 60 to the
+    /// day and adding the check digit.
     /// </summary>
-    /// <param name="day">The day component of the date in the Samordningsnummer.</param>
-    /// <returns>The adjusted day component of the date.</returns>
-    protected override int AdjustDay(int day)
+    /// <param name="dateOfBirth">The date of birth, from 1800 to 2099.</param>
+    /// <param name="individualNumber">The individual number (individnummer), from 1 to 999.</param>
+    /// <returns>The samordningsnummer.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The year of <paramref name="dateOfBirth"/> is not from 1800 to 2099, or <paramref name="individualNumber"/> is not
+    /// from 1 to 999.
+    /// </exception>
+    /// <remarks>
+    /// The result is correctly formed, but it may well be the number of a living person. Skatteverket publishes
+    /// samordningsnummer that are never assigned to anyone; use them for tests and examples.
+    /// </remarks>
+    public static Samordningsnummer Create(DateOnly dateOfBirth, int individualNumber) =>
+        new(ComposeTwelveDigits(dateOfBirth, DayOffset, individualNumber, nameof(individualNumber)));
+
+    private protected override DateOnly? GetDateOfBirth()
     {
-        return day - 60; // Adjust day for Samordningsnummer
+        int day = DayDigits - DayOffset;
+        bool isCompleteDate = Month >= 1 && day >= 1 && day <= DateTime.DaysInMonth(Year, Month);
+        return isCompleteDate ? new DateOnly(Year, Month, day) : null;
     }
 }

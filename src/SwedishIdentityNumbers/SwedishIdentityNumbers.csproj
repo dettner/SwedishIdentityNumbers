@@ -1,35 +1,50 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-	<PropertyGroup>
-		<TargetFramework>net7.0</TargetFramework>
-		<ImplicitUsings>enable</ImplicitUsings>
-		<Nullable>enable</Nullable>
-		<GenerateDocumentationFile>true</GenerateDocumentationFile>
-	</PropertyGroup>
-	<PropertyGroup>
-		<PackageId>SwedishIdentityNumbers</PackageId>
-		<Authors>Fredrik Dettner</Authors>
-		<Company>Dettner Engineering AB</Company>
-		<Version>1.0.3</Version>
-		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<PackageLicenseExpression>MIT</PackageLicenseExpression>
-		<PackageProjectUrl>https://github.com/dettner/SwedishIdentityNumbers</PackageProjectUrl>
-		<RepositoryUrl>https://github.com/dettner/SwedishIdentityNumbers</RepositoryUrl>
-		<RepositoryType>git</RepositoryType>
-		<PackageTags>Identity Numbers Sweden Personnummer Organisationsnummer Samordningsnummer validering Företagsform Company Form</PackageTags>
-		<PackageReleaseNotes>Changed from a FormatException to a ValidationException if check digit is wrong. Added LegalSex to Personnummer</PackageReleaseNotes>
-		<Description>Provides classes and methods to work with Swedish identity numbers: personnummer, samordningsnummer, organisationsnummer.</Description>
-		<Title>Swedish Identity Numbers</Title>
-		<Copyright>(c) 2023 Fredrik Dettner</Copyright>
-		<PackageIcon>icon.png</PackageIcon>
-	</PropertyGroup>
-	<ItemGroup>
-	  <None Update="icon.png">
-	    <Pack>True</Pack>
-	    <PackagePath>\</PackagePath>
-	  </None>
-	  <None Update="README.md">
-	    <Pack>True</Pack>
-	    <PackagePath>\</PackagePath>
-	  </None>
-	</ItemGroup>
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Turns on the trimming and native AOT analyzers, and tells consumers that the library is safe for both. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Package">
+    <PackageId>SwedishIdentityNumbers</PackageId>
+    <Title>Swedish Identity Numbers</Title>
+    <Description>Parse, validate, examine and format Swedish identity numbers: personnummer, samordningsnummer and organisationsnummer. Strict and culture-independent, with no dependencies.</Description>
+    <Authors>Fredrik Dettner</Authors>
+    <Company>Dettner Engineering AB</Company>
+    <Copyright>(c) 2023 Fredrik Dettner</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/dettner/SwedishIdentityNumbers</PackageProjectUrl>
+    <PackageReleaseNotes>https://github.com/dettner/SwedishIdentityNumbers/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <PackageTags>personnummer;samordningsnummer;organisationsnummer;sweden;swedish;identity-number;validation;luhn</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+
+    <!-- The version comes from the latest git tag (v2.0.0 gives 2.0.0); see CONTRIBUTING.md. -->
+    <MinVerTagPrefix>v</MinVerTagPrefix>
+    <MinVerMinimumMajorMinor>2.0</MinVerMinimumMajorMinor>
+
+    <!-- Lets debuggers step into the source on GitHub: Source Link plus a symbol package. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+
+    <!-- Checks that every target framework in the package offers the same API. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <!-- Once 2.0.0 is on nuget.org, uncomment this to have every build check for breaking changes against it:
+    <PackageValidationBaselineVersion>2.0.0</PackageValidationBaselineVersion> -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MinVer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The files the package shows on nuget.org. They are in the repository root, where GitHub shows them too. -->
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="..\..\icon.png" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
 </Project>

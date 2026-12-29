@@ -1,0 +1,6 @@
+# Settings for test code, on top of the ones in the repository root.
+
+[*.cs]
+# CA1707 (remove the underscores from member names): the name of a test is a sentence, and
+# underscores between the words make it readable in the test results.
+dotnet_diagnostic.CA1707.severity = none

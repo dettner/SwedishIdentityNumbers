@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SwedishIdentityNumbers/SwedishIdentityNumbers.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SwedishIdentityNumbers.Tests/SwedishIdentityNumbers.Tests.csproj" />
+  </Folder>
+</Solution>
