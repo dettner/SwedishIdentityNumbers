@@ -33,8 +33,8 @@
 
     <!-- Checks that every target framework in the package offers the same API. -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <!-- Once 2.0.0 is on nuget.org, uncomment this to have every build check for breaking changes against it:
-    <PackageValidationBaselineVersion>2.0.0</PackageValidationBaselineVersion> -->
+    <!-- The latest release. Packing fails if a change would break code that uses it. -->
+    <PackageValidationBaselineVersion>2.0.0</PackageValidationBaselineVersion>
   </PropertyGroup>
 
   <ItemGroup>
