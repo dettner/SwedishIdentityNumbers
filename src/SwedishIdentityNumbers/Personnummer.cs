@@ -1,108 +1,60 @@
-﻿//  -----------------------------------------------------------------------
-//  <copyright file="Personnummer.cs" company="Dettner Engineering AB">
-//      Copyright (c) 2023 Dettner Engineering AB. All rights reserved.
-// 
-//      This file is part of SwedishIdentityNumbers project.
-//      Licensed under the MIT License. See LICENSE.txt in the project root for license information.
-//  </copyright>
-// -----------------------------------------------------------------------
-
-using System.Globalization;
-using SwedishIdentityNumbers.Enums;
+using System.ComponentModel;
+using System.Text.Json.Serialization;
+using SwedishIdentityNumbers.Serialization;
 
 namespace SwedishIdentityNumbers;
 
 /// <summary>
-///     Represents a Swedish Personal Identity Number (Personnummer).
+/// A Swedish personal identity number (personnummer), which Skatteverket assigns to everyone who is registered in the
+/// Swedish population register.
 /// </summary>
-public class Personnummer : SwedishIdentityNumber
+/// <remarks>
+/// <para>
+/// A personnummer consists of the date of birth (födelsetid), a birth number (födelsenummer) of three digits that is
+/// odd for men and even for women, and a check digit (kontrollsiffra), as laid down in section 18 of the Population
+/// Registration Act (folkbokföringslagen 1991:481). The date of birth and the legal sex are all that can be read from it.
+/// </para>
+/// <para>
+/// See <see cref="SwedishIdentityNumber"/> for the accepted formats and for how the century of a ten-digit number is
+/// worked out.
+/// </para>
+/// </remarks>
+[JsonConverter(typeof(SwedishIdentityNumberJsonConverter<Personnummer>))]
+[TypeConverter(typeof(SwedishIdentityNumberTypeConverter<Personnummer>))]
+public sealed partial class Personnummer : IndividualIdentityNumber
 {
-    /// <summary>
-    ///     Initializes a new instance of the <see cref="Personnummer" /> class.
-    /// </summary>
-    /// <param name="number">The string representation of the personal identity number.</param>
-    /// <exception cref="FormatException">Thrown if the number format is invalid.</exception>
-    public Personnummer(string number) : base(number)
+    internal Personnummer(long twelveDigits)
+        : base(twelveDigits)
     {
-        DateOfBirth = ExtractDateOfBirth(Number);
-        LegalSex = ExtractLegalSex(Number);
     }
 
-
-    /// <summary>
-    ///     Gets the date of birth extracted from the personal identity number.
-    /// </summary>
-    public DateOnly DateOfBirth { get; private set; }
-
+    /// <summary>Gets the date of birth (födelsetid) that the number holds. A personnummer always holds a date that exists.</summary>
+    /// <remarks>
+    /// This is the date in the number. It is normally the day the person was born, but a number can be given another
+    /// day of the same month when all numbers for the right day have been used.
+    /// </remarks>
+    public new DateOnly DateOfBirth => new(Year, Month, DayDigits);
 
     /// <summary>
-    ///     Gets the legal sex as indicated by the Personal Identity Number.
+    /// Gets the birth number (födelsenummer): the three digits before the check digit, from 1 to 999. It is odd for men
+    /// and even for women.
     /// </summary>
-    public LegalSex LegalSex { get; private set; }
+    public int BirthNumber => SerialNumber;
 
-    /// <summary>
-    ///     Attempts to create a new instance of the <see cref="Personnummer" /> class.
-    /// </summary>
-    /// <param name="number">The string representation of the personal identity number.</param>
-    /// <param name="result">The resulting <see cref="Personnummer" /> instance, if the creation succeeds.</param>
-    /// <returns><c>true</c> if the creation succeeds; otherwise, <c>false</c>.</returns>
-    public static bool TryCreate(string number, out Personnummer? result)
-    {
-        try
-        {
-            result = new Personnummer(number);
-            return true;
-        }
-        catch
-        {
-            result = null;
-            return false;
-        }
-    }
+    /// <summary>Creates the personnummer that consists of the given date of birth and birth number, by adding the check digit.</summary>
+    /// <param name="dateOfBirth">The date of birth, from 1800 to 2099.</param>
+    /// <param name="birthNumber">The birth number (födelsenummer), from 1 to 999.</param>
+    /// <returns>The personnummer.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The year of <paramref name="dateOfBirth"/> is not from 1800 to 2099, or <paramref name="birthNumber"/> is not from
+    /// 1 to 999.
+    /// </exception>
+    /// <remarks>
+    /// The result is correctly formed, but it may well be the number of a living person. Skatteverket publishes
+    /// personnummer that are never assigned to anyone; use them for tests and examples.
+    /// </remarks>
+    public static Personnummer Create(DateOnly dateOfBirth, int birthNumber) =>
+        new(ComposeTwelveDigits(dateOfBirth, dayOffset: 0, birthNumber, nameof(birthNumber)));
 
-
-    /// <summary>
-    ///     Determines whether the specified number has a valid format.
-    /// </summary>
-    /// <param name="number">The number to validate.</param>
-    /// <returns><c>true</c> if the specified number has a valid format; otherwise, <c>false</c>.</returns>
-    protected override bool ValidateFormat(string number)
-    {
-        return ValidateDate(number) && base.ValidateFormat(number);
-    }
-
-    private bool ValidateDate(string number)
-    {
-        return TryParseAndAdjustDate(number, out _);
-    }
-
-    private DateOnly ExtractDateOfBirth(string number)
-    {
-        TryParseAndAdjustDate(number, out var birthDate);
-        return birthDate;
-    }
-
-    private LegalSex ExtractLegalSex(string number)
-    {
-        var sexDigit = int.Parse(number[8..9]);
-        return sexDigit % 2 == 0 ? LegalSex.Female : LegalSex.Male;
-    }
-
-    private bool TryParseAndAdjustDate(string number, out DateOnly date)
-    {
-        var day = AdjustDay(int.Parse(number.Substring(4, 2)));
-        return DateOnly.TryParseExact($"{number[..4]}{day:D2}", "yyMMdd", null, DateTimeStyles.None,
-            out date);
-    }
-
-
-    /// <summary>
-    ///     Adjusts the day component of the date in the personal identity number.
-    /// </summary>
-    /// <param name="day">The day component of the date.</param>
-    /// <returns>The adjusted day component of the date.</returns>
-    protected virtual int AdjustDay(int day)
-    {
-        return day; // No adjustment for regular Personnummer
-    }
+    private protected override DateOnly? GetDateOfBirth() => DateOfBirth;
 }

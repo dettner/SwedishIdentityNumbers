@@ -1,0 +1,115 @@
+# Publishes a version when its tag is pushed: v2.0.0 for a release, v2.1.0-rc.1 for a pre-release.
+# CONTRIBUTING.md tells how a release is made, and what has to be set up once before the first one.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-*'
+
+# Each job is given the permissions it needs, and no others.
+permissions: {}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build, test and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history, with its tags: the version number is worked out from them.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          # The SDK that global.json names builds everything. 10.0.x adds .NET 10, which the
+          # net10.0 tests run on.
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet build --configuration Release
+
+      - name: Test
+        run: dotnet test --configuration Release --no-build
+
+      - name: Pack
+        run: dotnet pack --configuration Release --no-build
+
+      - name: Check that the package has the version of the tag
+        run: test -f "artifacts/package/release/SwedishIdentityNumbers.${GITHUB_REF_NAME#v}.nupkg"
+
+      - name: Hand the package over to the publishing job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: artifacts/package/release/*.*nupkg
+          if-no-files-found: error
+
+  publish:
+    name: Publish to nuget.org and GitHub
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # This job may publish, so it runs no code from the repository: it passes on the package that
+    # the job above has built and tested.
+    environment: nuget
+    permissions:
+      # To prove to nuget.org which repository and workflow is asking (trusted publishing).
+      id-token: write
+      # To create the release on GitHub.
+      contents: write
+
+    steps:
+      - name: Fetch the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 11.0.x
+
+      # nuget.org hands out an API key that is valid for an hour, in exchange for a token from GitHub.
+      # No long-lived key is stored anywhere.
+      - name: Sign in to nuget.org
+        id: nuget-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # The symbol package (.snupkg) next to the package is published with it.
+      - name: Publish the package to nuget.org
+        run: >
+          dotnet nuget push "package/*.nupkg"
+          --api-key "$NUGET_API_KEY"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+
+      - name: Create the release on GitHub
+        run: >
+          gh release create "$GITHUB_REF_NAME" package/*
+          --repo "$GITHUB_REPOSITORY"
+          --verify-tag
+          --title "$GITHUB_REF_NAME"
+          --notes "The changes are listed in the [changelog](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."
+          $PRERELEASE
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
