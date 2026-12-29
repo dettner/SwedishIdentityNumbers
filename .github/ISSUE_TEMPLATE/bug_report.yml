@@ -1,0 +1,49 @@
+name: Bug report
+description: The library does something other than it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not write a real personnummer or samordningsnummer here.** What is written in an issue is public.
+        Use one of [Skatteverket's test numbers](https://github.com/dettner/SwedishIdentityNumbers/tree/main/tests/SwedishIdentityNumbers.Tests/TestData), or describe the number: how it is written, which century it is from, what is special about it.
+
+  - type: textarea
+    id: code
+    attributes:
+      label: What did you call?
+      description: The code, as short as it can be made.
+      render: csharp
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: If the rules for what is valid are in question, say where the rule is written.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version of the package
+      placeholder: 2.0.0
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: personal-data
+    attributes:
+      label: Personal data
+      options:
+        - label: Nothing in this report is the number of a real person.
+          required: true

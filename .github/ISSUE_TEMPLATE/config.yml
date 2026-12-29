@@ -1,0 +1,6 @@
+# Questions and proposals are written as blank issues.
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/dettner/SwedishIdentityNumbers/security/advisories/new
+    about: Report a vulnerability in private. Please do not open a public issue for it.

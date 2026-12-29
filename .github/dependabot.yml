@@ -1,0 +1,20 @@
+# Dependabot opens a pull request when something the repository depends on has a new version.
+# https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+version: 2
+
+updates:
+  # The NuGet packages, whose versions are in Directory.Packages.props.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+
+  # The actions that the workflows in .github/workflows use. They are pinned to a commit, and
+  # Dependabot moves the pin and the version in the comment after it.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
